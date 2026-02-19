@@ -1,0 +1,31 @@
+apiVersion: tekton.dev/v1beta1
+kind: Task
+metadata:
+  name: git-clone-to-pvc
+  namespace: openshift-infra-automation
+spec:
+  workspaces:
+    - name: output
+      description: The Landing Zone PVC where the disk is mounted
+      mountPath: /landing-zone # This is the OS mount point
+  params:
+    - name: repo_url
+      type: string
+      default: "https://github.com/sprakriy/aws-hybrid-project.git"
+  steps:
+    - name: clone
+      image: alpine/git:latest
+      workingDir: /landing-zone
+      script: |
+        #!/bin/sh
+        echo "Checking if mount point exists..."
+        ls -d /landing-zone
+        
+        echo "Cleaning previous attempts..."
+        rm -rf /landing-zone/* /landing-zone/.* 2>/dev/null
+        
+        echo "Cloning into mount point..."
+        git clone $(params.repo_url) .
+        
+        echo "Verification of the 'Basics' - Listing files on the actual disk:"
+        ls -la /landing-zone
